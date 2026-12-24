@@ -17,7 +17,9 @@ function handleRequest(e) {
   out.setMimeType(ContentService.MimeType.JSON);
   try {
     let result;
+    if (!OPEN_ACTIONS.includes(action)) requireLogin(body);
     switch (action) {
+      case 'login':        result = login(body);                 break;
       case 'load':         result = loadAll();                   break;
       case 'saveBank':     result = saveBank(body.rows);         break;
       case 'saveMembers':  result = saveMembers(body.rows);      break;
@@ -31,13 +33,66 @@ function handleRequest(e) {
     }
     out.setContent(JSON.stringify({ ok: true, ...result }));
   } catch (err) {
-    out.setContent(JSON.stringify({ ok: false, msg: err.message }));
+    out.setContent(JSON.stringify({ ok: false, msg: err.message, needLogin: !!err.needLogin }));
   }
   return out;
 }
 
+// ============================================================
+// 접근 확인 — 아래 OPEN_ACTIONS 말고는 전부 승인된 기기 + 로그인 토큰이 있어야 한다.
+// 비밀번호는 코드에 적지 않는다: Apps Script 프로젝트 설정 → 스크립트 속성 → APP_PASSWORD
+// 토큰은 기기마다 다르고, 비밀번호를 바꾸면 예전 토큰은 모두 무효가 된다.
+// ============================================================
+const OPEN_ACTIONS = ['ping', 'login', 'checkAuth', 'requestAuth', 'log'];
+const LOGIN_MAX_FAILS = 10;        // 이만큼 틀리면
+const LOGIN_LOCK_SECONDS = 600;    // 이 시간 동안 그 기기의 로그인을 막는다
+
+function loginError(msg) { const e = new Error(msg); e.needLogin = true; return e; }
+
+function getPassword() {
+  const pw = String(PropertiesService.getScriptProperties().getProperty('APP_PASSWORD') || '').trim();
+  if (!pw) throw loginError('서버에 비밀번호가 아직 없어요. 관리자가 스크립트 속성 APP_PASSWORD 를 넣어야 해요');
+  return pw;
+}
+
+function makeToken(deviceId, password) {
+  const props = PropertiesService.getScriptProperties();
+  let secret = props.getProperty('TOKEN_SECRET');
+  if (!secret) { secret = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('TOKEN_SECRET', secret); }
+  return Utilities.base64EncodeWebSafe(
+    Utilities.computeHmacSha256Signature(deviceId, secret + '|' + password, Utilities.Charset.UTF_8));
+}
+
+function login(body) {
+  if (!checkAuth(body).authorized) throw loginError('승인되지 않은 기기예요. 권한 요청 후 관리자 승인을 받아주세요');
+  const password = getPassword();
+  const cache = CacheService.getScriptCache();
+  const key = 'login_fail_' + body.deviceId;
+  const fails = Number(cache.get(key)) || 0;
+  if (fails >= LOGIN_MAX_FAILS) throw loginError('여러 번 틀려서 잠시 막았어요. 10분 뒤 다시 시도해주세요');
+  if (String(body.password || '').trim() !== password) {
+    cache.put(key, String(fails + 1), LOGIN_LOCK_SECONDS);
+    throw loginError('비밀번호가 틀렸습니다');
+  }
+  cache.remove(key);
+  return { token: makeToken(body.deviceId, password) };
+}
+
+function requireLogin(body) {
+  if (!body.token || !checkAuth(body).authorized || body.token !== makeToken(body.deviceId, getPassword())) {
+    throw loginError('로그인이 필요해요. 페이지를 새로고침(Ctrl+F5)하고 비밀번호를 다시 입력해주세요');
+  }
+}
+
+// 로그인 없이 시트에 적히는 값: 수식으로 실행되지 않게 하고 길이를 자른다
+function plain(v) {
+  const s = String(v == null ? '' : v).slice(0, 200);
+  return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+}
+
 // ── 기기 권한 확인
 function checkAuth(body) {
+  if (typeof body.deviceId !== 'string' || !body.deviceId || body.deviceId.length > 100) return { authorized: false };
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let ws = ss.getSheetByName('auth');
   if (!ws) {
@@ -73,23 +128,24 @@ function requestAuth(body) {
     if (ids.includes(body.deviceId)) {
       // 이미 요청됨 — 업데이트만
       const idx = ids.indexOf(body.deviceId) + 2;
-      ws.getRange(idx,2).setValue(body.nickname||'');
+      ws.getRange(idx,2).setValue(plain(body.nickname));
       return { msg: '이미 요청된 기기입니다. 승인을 기다려주세요.' };
     }
   }
   ws.appendRow([
-    body.deviceId,
-    body.nickname || '',
+    plain(body.deviceId),
+    plain(body.nickname),
     '',
-    body.deviceType || '',
-    body.browser || '',
-    body.requestTime || new Date().toLocaleString('ko-KR')
+    plain(body.deviceType),
+    plain(body.browser),
+    plain(body.requestTime || new Date().toLocaleString('ko-KR'))
   ]);
   return { msg: '권한 요청이 접수됐어요!' };
 }
 
 // ── 행동 로그
 function writeLog(body) {
+  if (!checkAuth(body).authorized) return { msg: 'skipped' };   // 승인된 기기의 기록만 남긴다
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let ws = ss.getSheetByName('log');
   if (!ws) {
@@ -98,12 +154,12 @@ function writeLog(body) {
     ws.getRange(1,1,1,6).setFontWeight('bold');
   }
   ws.appendRow([
-    body.time || new Date().toLocaleString('ko-KR'),
-    body.deviceId || '',
-    body.deviceType || '',
-    body.browser || '',
-    body.action || '',
-    body.detail || ''
+    plain(body.time || new Date().toLocaleString('ko-KR')),
+    plain(body.deviceId),
+    plain(body.deviceType),
+    plain(body.browser),
+    plain(body.action),
+    plain(body.detail)
   ]);
   return { msg: 'logged' };
 }

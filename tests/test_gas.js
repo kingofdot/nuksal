@@ -9,6 +9,7 @@ class Sheet {
     if (this.ss.sheets.some(s => s !== this && s.name === n)) throw new Error('같은 이름의 시트가 있음: ' + n);
     this.name = n; return this;
   }
+  appendRow(row) { this.data.push(row.slice()); return this; }
   getLastRow() { for (let r = this.data.length - 1; r >= 0; r--) if (this.data[r].some(v => v !== '' && v != null)) return r + 1; return 0; }
   getLastColumn() { let c = 0; this.data.forEach(r => r.forEach((v, i) => { if (v !== '' && v != null) c = Math.max(c, i + 1); })); return c; }
   getRange(r, c, nr = 1, nc = 1) { return new Range(this, r, c, nr, nc); }
@@ -45,16 +46,25 @@ function makeSS() {
 }
 
 let SS, tick = 0;
+const PROPS = { APP_PASSWORD: '가짜비번' }, CACHE = {};
+const crypto = require('crypto');
 const sandbox = {
   console, JSON, Math, Date, Object, Array, String, Number,
   SpreadsheetApp: { getActiveSpreadsheet: () => SS },
-  Utilities: { formatDate: () => '20260914_120000_' + String(tick++).padStart(3, '0') },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: k => PROPS[k] || null, setProperty: (k, v) => { PROPS[k] = v; } }) },
+  CacheService: { getScriptCache: () => ({ get: k => CACHE[k] || null, put: (k, v) => { CACHE[k] = v; }, remove: k => { delete CACHE[k]; } }) },
+  Utilities: { Charset: { UTF_8: 'utf8' }, getUuid: () => crypto.randomUUID(),
+    computeHmacSha256Signature: (v, k) => crypto.createHmac('sha256', k).update(v).digest(), base64EncodeWebSafe: b => Buffer.from(b).toString('base64url'),
+    formatDate: () => '20260914_120000_' + String(tick++).padStart(3, '0') },
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: () => ({ setMimeType() {}, setContent(c) { this.c = c; } }) },
 };
 vm.createContext(sandbox);
 vm.runInContext(code, sandbox, { filename: 'Code.gs' });
 
-const call = body => JSON.parse(sandbox.handleRequest({ parameter: {}, postData: { contents: JSON.stringify(body) } }).c);
+const DEV = 'dev_1_ok', AUTH = [['기기ID', '별명', '권한', '기기종류', '브라우저', '요청일'], [DEV, '가상관리자', 'O'], ['dev_2_wait', '대기', '']];
+const raw = body => JSON.parse(sandbox.handleRequest({ parameter: {}, postData: { contents: JSON.stringify(body) } }).c);
+// 로그인한 기기로 부른다
+const call = body => { if (!SS.getSheetByName('auth')) SS.add('auth', AUTH); return raw({ deviceId: DEV, token: raw({ action: 'login', deviceId: DEV, password: PROPS.APP_PASSWORD }).token, ...body }); };
 const H21 = ['순번', '구분', '직책', '이름', '등번호', 'Year', '나이', '연락처', '상세상태', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11', 'm12'];
 const r21 = (i, name, j) => [i, 6, '회원', name, j, 1990, 37, '010-0000-000' + i, '정상', ...Array(12).fill('')];
 const r23 = (i, name, j, id) => [...r21(i, name, j), id, ''];
@@ -114,4 +124,31 @@ const bnBefore = JSON.stringify(SS.getSheetByName('BackNumber').data);
 res = call({ action: 'saveBackNumber', rows: [['가상B', 99]] });
 ok(res.ok === false && /회원 시트/.test(res.msg), '거절 + 안내 문구');
 ok(JSON.stringify(SS.getSheetByName('BackNumber').data) === bnBefore && baks('BackNumber').length === 0, 'BackNumber 시트 값 그대로, 백업도 안 만듦');
+console.log('⑧ 로그인 없이는 불러오기·저장이 안 된다');
+SS = makeSS(); SS.add('auth', AUTH);
+const wb8 = SS.add('bankbook', [['날짜', '금액'], ['2026.01.05', 20000]]); SS.add('memberManagement', [H21, r21(1, '가상A', 7)]); SS.add('DonationOfGoods', [['날짜']]);
+const before8 = JSON.stringify(SS.sheets.map(s => [s.name, s.data]));
+for (const cred of [{}, { deviceId: DEV }, { deviceId: DEV, token: 'x' }, { deviceId: '', token: 'x' }])
+  for (const action of ['load', 'saveBank', 'saveMembers', 'saveDonations', 'saveBackNumber']) {
+    const x = raw({ action, rows: [], ...cred });
+    if (x.ok || !x.needLogin || x.bankbook || x.memberManagement) ok(false, action + ' 이 로그인 없이 열림');
+  }
+ok(JSON.stringify(SS.sheets.map(s => [s.name, s.data])) === before8, '5가지 요청 × 잘못된 인증 4가지 모두 거절, 시트 그대로');
+const g8 = JSON.parse(sandbox.handleRequest({ parameter: { action: 'load' } }).c);
+ok(!g8.ok && !g8.bankbook, '주소창으로 ?action=load 를 열어도 거절');
+ok(!raw({ action: 'login', deviceId: 'dev_2_wait', password: '가짜비번' }).token, '승인 안 된 기기는 비밀번호가 맞아도 거절');
+ok(!raw({ action: 'login', deviceId: DEV, password: '틀림' }).token, '비밀번호가 틀리면 거절');
+const tk = raw({ action: 'login', deviceId: DEV, password: '가짜비번' }).token;
+ok(raw({ action: 'load', deviceId: DEV, token: tk }).bankbook.length === 1, '승인 기기 + 맞는 비밀번호 → 불러오기');
+ok(!raw({ action: 'load', deviceId: 'dev_2_wait', token: tk }).ok, '다른 기기가 토큰을 가져다 써도 거절');
+PROPS.APP_PASSWORD = '새가짜비번';
+ok(!raw({ action: 'load', deviceId: DEV, token: tk }).ok, '비밀번호를 바꾸면 예전 토큰은 무효');
+for (let i = 0; i < 10; i++) raw({ action: 'login', deviceId: DEV, password: '틀림' + i });
+ok(/막았/.test(raw({ action: 'login', deviceId: DEV, password: '새가짜비번' }).msg), '10번 틀리면 잠시 막음');
+delete CACHE['login_fail_' + DEV]; PROPS.APP_PASSWORD = '';
+ok(!raw({ action: 'login', deviceId: DEV, password: '' }).token, '서버에 비밀번호가 없으면 아무도 못 들어감');
+raw({ action: 'requestAuth', deviceId: 'dev_3_new', nickname: '=IMPORTXML("x")' });
+ok(SS.getSheetByName('auth').data.at(-1)[1] === "'=IMPORTXML(\"x\")", '권한 요청 이름에 넣은 수식은 글자로만 적힘');
+raw({ action: 'log', deviceId: 'dev_3_new', detail: 'x' });
+ok(!SS.getSheetByName('log'), '승인 안 된 기기는 로그를 못 남김');
 console.log('\n통과 ' + n + '개');

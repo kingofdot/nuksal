@@ -22,7 +22,7 @@ const sandbox = {
   matchMedia: () => ({ matches: false }),
   navigator: { userAgent: 'node-test', clipboard: {} },
   localStorage: { _s: {}, getItem(k) { return this._s[k] || null }, setItem(k, v) { this._s[k] = v } },
-  sessionStorage: { _s: {}, getItem(k) { return this._s[k] || null }, setItem(k, v) { this._s[k] = v } },
+  sessionStorage: { _s: {}, getItem(k) { return this._s[k] || null }, setItem(k, v) { this._s[k] = v }, removeItem(k) { delete this._s[k] } },
   document: {
     getElementById: id => elements[id] || (elements[id] = el()),
     createElement: () => el(), querySelector: () => null, querySelectorAll: () => [], addEventListener: () => {},
@@ -35,10 +35,10 @@ const sandbox = {
       if (mode === 'throwjson') return { json: async () => { throw new Error('CORS 흉내') } };
       if (mode === 'servererr') return { json: async () => ({ ok: false, msg: '서버 오류 흉내' }) };
       const body = JSON.parse(opt.body);
+      if (body.action === 'login') return { json: async () => body.password === '가짜비번' ? { ok: true, token: 'T1' } : { ok: false, needLogin: true, msg: '비밀번호가 틀렸습니다' } };
+      if (body.action === 'load') return { json: async () => body.token === 'T1' ? { ok: true, ...LOAD } : { ok: false, needLogin: true, msg: '로그인이 필요해요' } };
       return { json: async () => ({ ok: true, msg: body.action + ' 완료', count: (body.rows || []).length }) };
     }
-    const action = new URL(url).searchParams.get('action');
-    if (action === 'load') return { json: async () => ({ ok: true, ...LOAD }) };
     return { json: async () => ({ ok: true, msg: 'ok' }) };
   },
 };
@@ -76,6 +76,18 @@ const test = `
   const posts = () => __calls.filter(c => c.opt.method === 'POST');
   const byName = nm => MEMBER_DATA.find(m => m.name === nm);
 
+  console.log('⓪ 로그인 — 비밀번호는 서버가 확인');
+  ok(typeof APP_PASSWORD === 'undefined', '화면 코드에 비밀번호가 없음');
+  await loadAllFromSheets();
+  ok(MEMBER_DATA.length === 0 && /비밀번호/.test(__elements.app.innerHTML), '토큰 없이 불러오면 비밀번호 화면으로');
+  document.getElementById('pwInput').value = '틀린값';
+  await checkPassword();
+  ok(!getToken() && /틀렸/.test(__elements.pwError.textContent) && !__elements.pwBtn.disabled, '틀리면 토큰 없음 + 안내, 다시 누를 수 있음');
+  document.getElementById('pwInput').value = '가짜비번';
+  await checkPassword();
+  ok(getToken() === 'T1', '맞으면 토큰을 받음');
+  ok(!__calls.some(c => decodeURIComponent(c.url).includes('가짜비번') || c.url.includes('T1')), '비밀번호·토큰이 주소에 안 남음');
+
   console.log('① 불러오기 — 등번호는 E열만, BackNumber 는 무시');
   await loadAllFromSheets();
   ok(MEMBER_DATA.length === 5, '회원 5명');
@@ -90,7 +102,7 @@ const test = `
   console.log('③ 처음 저장 — 23열로 회원ID 가 같이 적힌다 (막는 단계 없음)');
   const ok1 = await saveMembersToSheet();
   const p = posts().at(-1); const body = JSON.parse(p.opt.body);
-  ok(ok1 === true && body.action === 'saveMembers', '저장 요청 성공');
+  ok(ok1 === true && body.action === 'saveMembers' && body.token === 'T1' && !!body.deviceId, '저장 요청 성공 — 토큰·기기ID 를 같이 보냄');
   ok(body.rows.length === 5 && body.rows.every(r => r.length === 23), '5행 × 23열(회원ID·탈퇴일 포함)');
   const rB = body.rows.find(r => r[3] === '가상B');
   ok(rB[4] === 10 && rB[21] === 'M0002' && rB[22] === '', '가상B 행: 등번호 10 · 회원ID M0002 · 탈퇴일 빈칸');

@@ -2006,23 +2006,33 @@ function renderChart(){
 // GOOGLE APPS SCRIPT (GAS) 연동
 // ============================================================
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwt0CV154uWmfD1uzubv5QpfT5DvOBOdPEEH4dOFMgNDrIwvUvmmL6xPRfiZ2k7WL-i/exec';
-const APP_PASSWORD = '880424';
 let _gsConnected = false;
 let _accessToken = false;
 
-// ── GAS 호출 공통 (GET) — 프리즈마와 동일 패턴
-async function gasGet(action) {
-  const resp = await fetch(GAS_URL + '?action=' + encodeURIComponent(action));
+// ── 로그인 토큰 — 비밀번호는 서버(GAS 스크립트 속성)에만 있다. 화면은 로그인하고 받은 토큰만 이 탭에 들고 있는다.
+const TOKEN_KEY = 'nukssal_token';
+function getToken() { return sessionStorage.getItem(TOKEN_KEY) || ''; }
+function gasBody(action, body) { return JSON.stringify({ action, ...body, deviceId: getDeviceId(), token: getToken() }); }
+
+function gasError(data) {
+  const e = new Error(data.msg || '알 수 없는 오류');
+  e.needLogin = !!data.needLogin;
+  return e;
+}
+
+// ── GAS 호출 (로그인·불러오기) — 비밀번호와 토큰이 주소에 남지 않게 POST 로 보낸다
+async function gasRequest(action, body) {
+  const resp = await fetch(GAS_URL, { method: 'POST', body: gasBody(action, body) });
   const data = await resp.json();
-  if (!data.ok) throw new Error(data.msg || '알 수 없는 오류');
+  if (!data.ok) throw gasError(data);
   return data;
 }
 
-// ── GAS 호출 공통 (POST)
+// ── GAS 저장 (POST)
 // 서버가 오류를 돌려주면 그대로 실패로 알린다(예전에는 이때도 다시 보내고 성공이라고 띄웠다).
 // 응답 자체를 못 읽었을 때만 한 번 더 보내고, 결과를 모른다고 알린다 — 시트 전체를 다시 쓰는 저장이라 두 번 가도 결과는 같다.
 async function gasPost(action, body) {
-  const payload = JSON.stringify({ action, ...body });
+  const payload = gasBody(action, body);
   let data;
   try {
     const resp = await fetch(GAS_URL, { method: 'POST', body: payload });
@@ -2031,17 +2041,7 @@ async function gasPost(action, body) {
     await fetch(GAS_URL, { method: 'POST', body: payload, mode: 'no-cors' });
     return { ok: true, unconfirmed: true, msg: '저장 요청은 보냈지만 결과를 확인하지 못했어요 — 🔄 새로고침으로 확인해주세요' };
   }
-  if (!data.ok) throw new Error(data.msg || '알 수 없는 오류');
-  return data;
-}
-
-// ── 등번호 전용 GET 저장 (데이터 작아서 URL에 담기 가능)
-async function gasGetSave(action, body) {
-  const jsonBody = JSON.stringify({ ...body });
-  const url = GAS_URL + '?action=' + encodeURIComponent(action) + '&payload=' + encodeURIComponent(jsonBody);
-  const resp = await fetch(url);
-  const data = await resp.json();
-  if (!data.ok) throw new Error(data.msg || '알 수 없는 오류');
+  if (!data.ok) throw gasError(data);
   return data;
 }
 
@@ -2049,7 +2049,7 @@ async function gasGetSave(action, body) {
 async function loadAllFromSheets() {
   showLoading('📥 구글 시트에서 데이터를 불러오는 중...');
   try {
-    const data = await gasGet('load');
+    const data = await gasRequest('load');
 
     // bankbook
     BANK_DATA.length = 0;
@@ -2116,6 +2116,11 @@ async function loadAllFromSheets() {
   } catch(e) {
     console.error(e);
     hideLoading();
+    if (e.needLogin) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      showPasswordScreen(e.message);
+      return;
+    }
     showLoadError(e.message);
   }
 }
@@ -2332,7 +2337,7 @@ function showLoadError(msg) {
 // ============================================================
 // 비밀번호 화면
 // ============================================================
-function showPasswordScreen() {
+function showPasswordScreen(msg='') {
   document.getElementById('app').innerHTML = `
     <div style="min-height:100vh;background:linear-gradient(135deg,#0e3d19 0%,#1b6b2e 60%,#2e7d32 100%);display:flex;align-items:center;justify-content:center;padding:1.5rem">
       <div style="background:#fff;border-radius:16px;padding:2.5rem 2rem;width:100%;max-width:340px;box-shadow:0 8px 40px rgba(0,0,0,.25);text-align:center">
@@ -2346,15 +2351,16 @@ function showPasswordScreen() {
             onkeydown="if(event.key==='Enter')checkPassword()"
             onfocus="this.style.borderColor='#1b6b2e'"
             onblur="this.style.borderColor='#e2dfda'">
-          <div id="pwError" style="color:#c62828;font-size:.75rem;margin-top:.4rem;display:none">❌ 비밀번호가 틀렸습니다</div>
+          <div id="pwError" style="color:#c62828;font-size:.75rem;margin-top:.4rem;display:none"></div>
         </div>
-        <button onclick="checkPassword()"
+        <button id="pwBtn" onclick="checkPassword()"
           style="width:100%;padding:.75rem;background:linear-gradient(135deg,#0e3d19,#1b6b2e);color:#fff;border:none;border-radius:8px;font-size:.95rem;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:-.3px">
           입장하기
         </button>
         <div style="font-size:.7rem;color:#bbb;margin-top:1.2rem">넉살FC 관리자 전용</div>
       </div>
     </div>`;
+  if (msg) showPasswordError(msg);
   // 자동 포커스
   setTimeout(() => { const el = document.getElementById('pwInput'); if (el) el.focus(); }, 100);
 }
@@ -2445,7 +2451,7 @@ function showAuthRequestScreen(nickname='') {
         </button>
         <div id="authMsg" style="margin-top:1rem;font-size:.8rem;color:#666;display:none"></div>
         <div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid #eee">
-          <p style="font-size:.75rem;color:#999">관리자가 승인하면 자동으로 입장돼요</p>
+          <p style="font-size:.75rem;color:#999">관리자가 승인하면 비밀번호를 입력해 입장할 수 있어요</p>
           <button onclick="recheckAuth()" style="margin-top:.5rem;padding:.4rem 1rem;background:#f5f5f5;border:1px solid #ddd;border-radius:6px;font-size:.78rem;cursor:pointer;font-family:inherit">
             🔄 승인 확인
           </button>
@@ -2480,10 +2486,8 @@ async function recheckAuth() {
   try {
     const res = await checkDeviceAuth();
     if (res.ok && res.authorized) {
-      sessionStorage.setItem('nukssal_auth', '1');
-      logAction('권한 승인 후 접속');
-      showLoading('구글 시트에 접속 중...');
-      loadAllFromSheets();
+      logAction('권한 승인 확인');
+      showPasswordScreen();
     } else {
       if (msg) { msg.style.color='#e65100'; msg.textContent='⏳ 아직 승인 대기 중이에요. 관리자에게 문의해주세요.'; }
     }
@@ -2492,30 +2496,43 @@ async function recheckAuth() {
   }
 }
 
-function checkPassword() {
-  const val = document.getElementById('pwInput').value;
-  if (val === APP_PASSWORD) {
-    sessionStorage.setItem('nukssal_auth', '1');
-    document.getElementById('app').innerHTML = '';
-    logAction('로그인');
-    showLoading('구글 시트에 접속 중...');
-    loadAllFromSheets();
-  } else {
-    logAction('로그인 실패', '비밀번호 오류');
-    const err = document.getElementById('pwError');
-    err.style.display = 'block';
-    const inp = document.getElementById('pwInput');
+function showPasswordError(msg) {
+  const err = document.getElementById('pwError');
+  err.textContent = '❌ ' + msg;
+  err.style.display = 'block';
+}
+
+async function checkPassword() {
+  const inp = document.getElementById('pwInput');
+  const btn = document.getElementById('pwBtn');
+  if (btn.disabled) return;
+  const password = inp.value.trim();
+  if (!password) { showPasswordError('비밀번호를 입력해주세요'); return; }
+  btn.disabled = true;
+  btn.textContent = '확인 중...';
+  try {
+    const res = await gasRequest('login', { password });
+    if (!res.token) throw new Error('서버가 아직 새 버전이 아니에요');
+    sessionStorage.setItem(TOKEN_KEY, res.token);
+  } catch(e) {
+    btn.disabled = false;
+    btn.textContent = '입장하기';
+    if (e.needLogin) logAction('로그인 실패', e.message);
+    showPasswordError(e.needLogin ? e.message : '서버에 연결하지 못했어요: ' + e.message);
     inp.value = '';
     inp.style.borderColor = '#c62828';
     inp.focus();
-    setTimeout(() => { inp.style.borderColor = '#e2dfda'; }, 1500);
+    return;
   }
+  document.getElementById('app').innerHTML = '';
+  logAction('로그인');
+  loadAllFromSheets();
 }
 
 // ── 앱 초기화
 async function initApp() {
   // 이미 세션 인증된 경우
-  if (sessionStorage.getItem('nukssal_auth') === '1') {
+  if (getToken()) {
     showLoading('구글 시트에 접속 중...');
     loadAllFromSheets();
     return;
