@@ -148,12 +148,124 @@ tbody tr:hover{background:#fafaf7}
 /* Withdrawn badge */
 .bdg-withdrawn{background:#f3e5f5;color:#6a1b9a}
 
+/* ===== 모바일 =====
+   배치는 화면 폭(768px 이하)으로, 터치 동작·안내 문구는 폭 또는 손가락 입력(태블릿)으로 가른다. PC 화면은 그대로다. */
+.only-touch{display:none}
+@media(max-width:768px),(pointer:coarse){
+  .only-mouse{display:none!important}
+  .only-touch{display:inline}
+  button,.chip,td,select,input{touch-action:manipulation}
+}
 @media(max-width:768px){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .main{padding:.75rem}
-  .stats{grid-template-columns:repeat(2,1fr)}
-  .dues-grid{grid-template-columns:repeat(6,1fr)}
+  /* 16px 보다 작으면 아이폰이 입력칸을 누를 때 화면을 확대한다 */
+  input,select,textarea{font-size:16px!important}
+
+  /* 머리줄·탭 */
+  .header{height:52px;padding:0 .75rem}
+  .header h1{font-size:1rem;white-space:nowrap}
+  .tabs{overflow:visible}
+  .tab{flex:1 1 0;min-width:0;padding:.45rem 0 .4rem;font-size:.7rem;letter-spacing:-.5px;display:flex;flex-direction:column;align-items:center;gap:.1rem}
+  .tab-ic{font-size:1.05rem;line-height:1.2}
+
+  /* 카드·요약 */
+  .card-hd{flex-wrap:wrap;gap:.5rem;padding:.75rem .85rem}
+  .card-hd>div{flex-wrap:wrap}
+  .card-bd{padding:.85rem}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-bottom:.75rem}
+  .st{padding:.7rem .8rem}
+  .st .vl{font-size:1.1rem;white-space:nowrap}
+
+  /* 누르기 좋은 크기 */
+  .btn{min-height:40px;justify-content:center}
+  .btn-sm{min-height:36px;padding:.3rem .65rem}
+  .chip{padding:.42rem .75rem}
+  .chips-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem}
+  .chips-month .chip{padding:.42rem 0;text-align:center}
+  .sub-tab{padding:.5rem .85rem}
+  .modal-x{padding:.4rem .7rem;margin:-.4rem -.5rem -.4rem 0}
+
+  /* 입력 폼 */
+  .fg{min-width:0}
+  .fg input,.fg select{width:100%;min-width:0}
+  .form-row .fg{flex:1 1 0}
+  .form-note{flex-basis:100%}
+
+  /* 표 → 카드 목록 */
+  .m-cards,.m-cards tbody{display:block}
+  .m-cards colgroup{display:none}
+  .m-cards tbody td{display:block;padding:0;border:none;min-width:0}
+  .m-cards tbody tr{padding:.7rem .1rem;border-bottom:1px solid var(--border)}
+  .m-cards tbody tr:last-child{border-bottom:none}
+
+  .m-bank thead,.m-bank thead tr{display:block}
+  .m-bank thead th{display:none}
+  .m-bank thead th:first-child{display:inline-block;position:static;border:1px solid var(--border);border-radius:5px;padding:.45rem .75rem}
+  .m-bank tbody tr{display:grid;grid-template-columns:minmax(78px,auto) minmax(0,1fr) auto;grid-template-areas:"payer payer amt" "date cont bal" "cat note del";gap:.35rem .6rem;align-items:center}
+  .m-bank .f-payer{grid-area:payer;text-align:left!important;font-size:.95rem}
+  .m-bank .f-payer:has(>span)::after{content:'✎';margin-left:.2rem;padding:.3rem .6rem;color:var(--text3);font-weight:400}
+  .m-bank .f-amt{grid-area:amt;font-size:.95rem}
+  .m-bank .f-date{grid-area:date;font-size:.75rem;color:var(--text2)}
+  .m-bank .f-cont{grid-area:cont;text-align:left!important;overflow-wrap:anywhere}
+  .m-bank .f-bal{grid-area:bal;font-size:.75rem;color:var(--text3)}
+  .m-bank .f-bal::before{content:'잔액 '}
+  .m-bank .f-cat{grid-area:cat;text-align:left!important}
+  .m-bank .f-note{grid-area:note;text-align:left!important;overflow-wrap:anywhere}
+  .m-bank .f-note:empty::before{content:'＋ 비고';color:#bbb}
+  .m-bank .f-del{grid-area:del;text-align:right}
+  .m-bank td:has(>input),.m-bank td:has(>select){min-width:118px}
+
+  .m-members thead{display:none}
+  .m-members tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
+  .m-members tbody tr::after{content:'';flex-basis:100%;order:5}
+  .m-members td:empty,.m-members .no-num{display:none}
+  .m-members .f-seq{order:1}
+  .m-members .f-name{order:2;flex:1;font-size:.95rem}
+  .m-members .f-pay{order:3}
+  .m-members .f-act{order:4}
+  .m-members .f-num{order:6;font-weight:700;color:var(--primary)}
+  .m-members .f-num::after{content:'번'}
+  .m-members .f-pos{order:7}
+  .m-members .f-pos[ondblclick]{border-bottom:1px dashed var(--text3)}
+  .m-members .f-year{order:8;color:var(--text2)}
+  .m-members .f-year::after{content:'년'}
+  .m-members .f-age{order:9;color:var(--text2)}
+  .m-members .f-age::after{content:'세'}
+  .m-members .f-status{order:10;margin-left:auto}
+  .m-members .f-tel{order:11;flex-basis:100%;color:var(--text2)}
+  .m-members .f-out{order:10;margin-left:auto}
+  .m-members .f-out::before{content:'탈퇴 '}
+
+  /* 회비 현황: 이름 한 줄 + 달마다 이름표가 붙은 6칸 × 2줄 */
+  .dues-row{flex-wrap:wrap;gap:.3rem .5rem;padding:.5rem 0}
+  .dues-head{display:none}
   .dues-contact{display:none}
-  .form-row{flex-direction:column}
+  .dues-grid{flex:1 0 100%;grid-template-columns:repeat(6,minmax(0,1fr))}
+  .mc[data-m]::before{content:attr(data-m) '월';display:block;font-size:.6rem;font-weight:400;opacity:.75;line-height:1.2}
+
+  /* 등번호: 10칸 → 5칸 */
+  .m-jersey{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));min-width:0!important}
+  .m-jersey colgroup{display:none}
+  .m-jersey tbody,.m-jersey tr{display:contents}
+  .m-jersey td{min-height:48px}
+  .jersey-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+
+  /* 창 */
+  .modal-bg,.dues-popup{padding:.5rem}
+  .modal{max-width:100%!important;max-height:94vh!important;max-height:94dvh!important;overscroll-behavior:contain}
+  .modal-hd{position:sticky;top:0;background:#fff;z-index:3;padding:.8rem 1rem}
+  .modal-bd{padding:1rem}
+  .modal-ft{position:sticky;bottom:0;background:#fff;z-index:3;flex-wrap:wrap;padding:.65rem 1rem}
+  .dues-edit select{width:88px!important}
+  .dues-edit th:first-child{z-index:2}
+  .toast{width:max-content;max-width:calc(100vw - 2rem)}
+
+  /* 일괄 추가: 한 건이 한 묶음 */
+  .bulk-head{display:none!important}
+  .bulk-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px!important;gap:.4rem!important;margin-bottom:.6rem!important;padding:.6rem;border:1px solid var(--border);border-radius:8px}
+  .bulk-row>button{grid-row:1;grid-column:3}
+  .bulk-row>:nth-child(4),.bulk-row>:nth-child(6){grid-column:2/4}
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -332,11 +444,11 @@ function catBadge(cat,amt){
 }
 
 function monthCell(m,val){
-  if(!val)return `<div class="mc">-</div>`;
-  if(val==='연납')return `<div class="mc annual">연납</div>`;
-  if(val==='O'||val==='20000')return `<div class="mc paid">${fmt(20000)}</div>`;
-  if(['부상','군대','해외출장','육아','파견'].includes(val))return `<div class="mc special">${val}</div>`;
-  return `<div class="mc">${val}</div>`;
+  if(!val)return `<div class="mc" data-m="${m}">-</div>`;
+  if(val==='연납')return `<div class="mc annual" data-m="${m}">연납</div>`;
+  if(val==='O'||val==='20000')return `<div class="mc paid" data-m="${m}">${fmt(20000)}</div>`;
+  if(['부상','군대','해외출장','육아','파견'].includes(val))return `<div class="mc special" data-m="${m}">${val}</div>`;
+  return `<div class="mc" data-m="${m}">${val}</div>`;
 }
 
 function renderBankPage(){
@@ -371,12 +483,12 @@ function renderBankPage(){
           ${state.search?`<button class="btn btn-o" style="flex-shrink:0" onclick="doSearch('');document.getElementById('searchInput').value=''">✕ 초기화</button>`:''}
         </div>
         <div style="margin-bottom:.4rem;font-size:.72rem;color:var(--text3);font-weight:600">월별 조회</div>
-        <div class="chips" style="margin-bottom:.5rem">${allMonths.map(m=>`<span class="chip ${state.monthFilter===m?'on':''}" onclick="setMonthFilter('${m}')">${m==='전체'?'전체':m+'월'}</span>`).join('')}</div>
+        <div class="chips chips-month" style="margin-bottom:.5rem">${allMonths.map(m=>`<span class="chip ${state.monthFilter===m?'on':''}" onclick="setMonthFilter('${m}')">${m==='전체'?'전체':m+'월'}</span>`).join('')}</div>
         <div style="margin-bottom:.4rem;font-size:.72rem;color:var(--text3);font-weight:600">카테고리</div>
         <div class="chips">${allCats.map(c=>`<span class="chip ${state.catFilter===c?'on':''}" onclick="setCatFilter('${c}')">${c}</span>`).join('')}</div>
         ${filtered.length===0?'<div class="empty">검색 결과가 없습니다</div>':`
-        <div style="font-size:.72rem;color:var(--text3);margin-bottom:.4rem">💡 셀을 더블클릭하면 바로 수정할 수 있어요</div>
-        <table style="table-layout:fixed;width:100%">
+        <div style="font-size:.72rem;color:var(--text3);margin-bottom:.4rem">💡 <span class="only-mouse">셀을 더블클릭하면</span><span class="only-touch">고칠 곳을 누르면</span> 바로 수정할 수 있어요</div>
+        <table class="m-cards m-bank" style="table-layout:fixed;width:100%">
           <colgroup>
             <col style="width:9%">
             <col style="width:14%">
@@ -404,17 +516,17 @@ function renderBankPage(){
             const isDues=(t.category==='회비'||t.category==='연납');
             const memberExists=isDues&&MEMBER_DATA.find(m=>m.name===t.payer);
             const payerCell=memberExists
-              ?`<td style="font-weight:600;text-align:center" ondblclick="editCell(event,${origIdx},'payer')"><span style="cursor:pointer;color:var(--primary);border-bottom:1px dashed var(--primary)" onclick="showDuesPopup('${t.payer}')">${t.payer}</span></td>`
-              :`<td style="font-weight:600;text-align:center" ondblclick="editCell(event,${origIdx},'payer')">${t.payer||'-'}</td>`;
+              ?`<td class="f-payer" style="font-weight:600;text-align:center" ondblclick="editCell(event,${origIdx},'payer')"><span style="cursor:pointer;color:var(--primary);border-bottom:1px dashed var(--primary)" onclick="showDuesPopup('${t.payer}')">${t.payer}</span></td>`
+              :`<td class="f-payer" style="font-weight:600;text-align:center" ondblclick="editCell(event,${origIdx},'payer')">${t.payer||'-'}</td>`;
             return `<tr>
-              <td ondblclick="editCell(event,${origIdx},'date')">${t.date}</td>
+              <td class="f-date" ondblclick="editCell(event,${origIdx},'date')">${t.date}</td>
               ${payerCell}
-              <td style="text-align:center" ondblclick="editCell(event,${origIdx},'category')">${catBadge(t.category,t.amount)}</td>
-              <td style="text-align:center" ondblclick="editCell(event,${origIdx},'content')">${t.content||'-'}</td>
-              <td style="font-size:.75rem;color:var(--text3);text-align:center" ondblclick="editCell(event,${origIdx},'note')">${t.note||''}</td>
-              <td style="text-align:right" class="${t.amount>=0?'amt-in':'amt-out'}" ondblclick="editCell(event,${origIdx},'amount')">${t.amount>=0?'+':''}${fmt(t.amount)}원</td>
-              <td style="text-align:right">${fmt(t.balance)}원</td>
-              <td><button class="btn btn-sm" style="background:var(--danger-light);color:var(--danger);padding:.2rem .5rem;font-size:.7rem" onclick="deleteRow(${origIdx})">삭제</button></td>
+              <td class="f-cat" style="text-align:center" ondblclick="editCell(event,${origIdx},'category')">${catBadge(t.category,t.amount)}</td>
+              <td class="f-cont" style="text-align:center" ondblclick="editCell(event,${origIdx},'content')">${t.content||'-'}</td>
+              <td class="f-note" style="font-size:.75rem;color:var(--text3);text-align:center" ondblclick="editCell(event,${origIdx},'note')">${t.note||''}</td>
+              <td style="text-align:right" class="f-amt ${t.amount>=0?'amt-in':'amt-out'}" ondblclick="editCell(event,${origIdx},'amount')">${t.amount>=0?'+':''}${fmt(t.amount)}원</td>
+              <td class="f-bal" style="text-align:right">${fmt(t.balance)}원</td>
+              <td class="f-del"><button class="btn btn-sm" style="background:var(--danger-light);color:var(--danger);padding:.2rem .5rem;font-size:.7rem" onclick="deleteRow(${origIdx})">삭제</button></td>
             </tr>`;
           }).join('')}</tbody>
         </table>`}
@@ -456,7 +568,7 @@ function renderDuesPage(){
         <div id="duesExportArea" style="background:#fff;padding:.5rem">
         <div style="text-align:center;font-weight:800;font-size:1rem;margin-bottom:.3rem;letter-spacing:-.5px">넉살FC 회비납부현황</div>
         <div style="text-align:center;font-size:.72rem;color:#888;margin-bottom:.75rem">기준일: ${today}</div>
-        <div class="dues-row" style="border-bottom:2px solid var(--border)">
+        <div class="dues-row dues-head" style="border-bottom:2px solid var(--border)">
           <div class="dues-name" style="font-size:.7rem;color:var(--text3);font-weight:400">이름</div>
           <div class="dues-pos" style="font-size:.65rem;color:var(--text3)">직책</div>
           <div class="dues-contact" style="font-size:.65rem;color:var(--text3)">연락처</div>
@@ -567,7 +679,7 @@ function renderReportPage(){
         <div class="form-row">
           <div class="fg"><label>시작일</label><input type="date" value="${state.rptStart}" onchange="state.rptStart=this.value;render()"></div>
           <div class="fg"><label>종료일</label><input type="date" value="${state.rptEnd}" onchange="state.rptEnd=this.value;render()"></div>
-          <span style="color:var(--text3);font-size:.82rem;align-self:center">총 ${rpt.count}건</span>
+          <span class="form-note" style="color:var(--text3);font-size:.82rem;align-self:center">총 ${rpt.count}건</span>
         </div>
       </div>
     </div>
@@ -584,7 +696,7 @@ function renderReportPage(){
       <div class="card-hd">
         <h2>상세 보고서</h2>
         <div style="display:flex;gap:.4rem;align-items:center">
-          <span style="font-size:.72rem;color:var(--text3)">💡 금액·내용 셀 더블클릭으로 수정</span>
+          <span style="font-size:.72rem;color:var(--text3)">💡 금액·내용 <span class="only-mouse">셀 더블클릭으로</span><span class="only-touch">칸을 눌러서</span> 수정</span>
           <button class="btn btn-sm" style="background:#1565c0;color:#fff" onclick="copyReport()">📋 복사하기</button>
           <button class="btn btn-sm" style="background:#0e3d19;color:#fff" onclick="printReport()">🖨 인쇄</button>
         </div>
@@ -845,7 +957,7 @@ function openJerseyGrid(idx){
           <span>${swatch('var(--primary)')} 지금 고른 번호</span>
           <span>${swatch('#f1f1ee')} 다른 회원 번호 (고르면 저장할 때 그 회원 번호를 비울지 물어봐요)</span>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px">${Array.from({length:99},(_,i)=>cell(i+1)).join('')}</div>
+        <div class="jersey-grid" style="display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px">${Array.from({length:99},(_,i)=>cell(i+1)).join('')}</div>
       </div>
       <div class="modal-ft" style="justify-content:space-between">
         <button class="btn btn-sm" style="background:var(--danger-light);color:var(--danger)" onclick="pickJerseyFromGrid(0)">번호 없음</button>
@@ -901,7 +1013,7 @@ function openDuesEditPopup(){
         셀 값: <b>O</b>=납부 &nbsp;|&nbsp; <b>연납</b>=연납 &nbsp;|&nbsp; <b>파견/부상/군대/해외출장/육아</b>=특수상태 &nbsp;|&nbsp; <b>빈칸</b>=미납
       </div>
       <div style="overflow:auto;flex:1;padding:.75rem 1rem">
-        <table style="min-width:700px;font-size:.78rem;border-collapse:collapse">
+        <table class="dues-edit" style="min-width:700px;font-size:.78rem;border-collapse:collapse">
           <thead>
             <tr style="background:#fafaf7">
               <th style="padding:.5rem .6rem;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap;position:sticky;left:0;background:#fafaf7">이름</th>
@@ -993,7 +1105,7 @@ function renderJerseyPage(){
     const isDup=hs.length>1;
     const bg=!hs.length?'#fafaf7':isDup?'#ffebee':'var(--primary-light)';
     const nc=!hs.length?'#ccc':isDup?'var(--danger)':'var(--primary)';
-    return `<td ondblclick="openJerseyPicker(${n})" title="더블클릭해서 배정"
+    return `<td ondblclick="openJerseyPicker(${n})" title="${isTouchUI()?'눌러서':'더블클릭해서'} 배정"
       style="text-align:center;padding:.4rem .1rem;border:1px solid #eee;background:${bg};cursor:cell;vertical-align:middle">
       <div style="font-size:.65rem;color:var(--text3);font-weight:600;line-height:1">${n}</div>
       <div style="font-size:.76rem;font-weight:${hs.length?700:400};color:${nc};margin-top:.1rem;line-height:1.2;word-break:keep-all">${hs.map(m=>m.name).join(', ')||'—'}</div>
@@ -1004,12 +1116,12 @@ function renderJerseyPage(){
       <div class="card-hd">
         <h2>🔢 등번호 현황</h2>
         <div style="display:flex;gap:.4rem;align-items:center">
-          <span style="font-size:.72rem;color:var(--text3)">💡 셀 더블클릭 → 회원 선택 · 회원관리와 같은 데이터</span>
+          <span style="font-size:.72rem;color:var(--text3)">💡 <span class="only-mouse">셀 더블클릭</span><span class="only-touch">번호 누르기</span> → 회원 선택 · 회원관리와 같은 데이터</span>
           ${_accessToken?`<button class="btn btn-sm" style="background:#fbbc04;color:#000" onclick="saveMembersToSheet()">💾 시트 저장</button>`:''}
         </div>
       </div>
       <div class="card-bd" style="overflow-x:auto">
-        <table style="table-layout:fixed;width:100%;min-width:560px;border-collapse:collapse">
+        <table class="m-jersey" style="table-layout:fixed;width:100%;min-width:560px;border-collapse:collapse">
           <colgroup>${Array.from({length:COLS},()=>'<col style="width:10%">').join('')}</colgroup>
           <tbody>${gridRows.map(row=>`<tr>${row.map(cell).join('')}</tr>`).join('')}</tbody>
         </table>
@@ -1147,7 +1259,7 @@ function renderMembersPage(){
         </div>
       </div>
       <div class="card-bd">
-        <table>
+        <table class="m-cards m-members">
           <thead><tr><th>순번</th><th>이름</th><th>번호</th><th>직책</th><th>연도</th><th>나이</th><th>연락처</th><th>납부상태</th><th>상세상태</th><th>관리</th></tr></thead>
           <tbody>${sortedData.map((m)=>{
             const seq=seqMap.get(m);
@@ -1165,7 +1277,7 @@ function renderMembersPage(){
             const origIdx=MEMBER_DATA.indexOf(m);
             // 상세상태: group 0~6은 정상/비활동사유 선택, group 7은 비활동사유만
             const curStatus = m.status || (isInactive ? getInactiveReason(m) : '정상');
-            const statusCell = `<td>
+            const statusCell = `<td class="f-status">
               <select onchange="updateMemberStatus(${origIdx},this.value)"
                 style="font-size:.75rem;padding:.2rem .4rem;border:1px solid var(--border);border-radius:4px;font-family:inherit;background:${curStatus!=='정상'?'#f3e5f5':'var(--primary-light)'};color:${curStatus!=='정상'?'#6a1b9a':'var(--primary)'};font-weight:600;cursor:pointer">
                 <option ${curStatus==='정상'?'selected':''}>정상</option>
@@ -1178,16 +1290,16 @@ function renderMembersPage(){
               </select>
             </td>`;
             return `<tr style="${isInactive?'opacity:.72':''}">
-              <td style="color:var(--text3);font-size:.78rem">${seq}</td>
-              <td style="font-weight:600">${m.name}</td>
-              <td>${m.jersey}</td>
-              <td ondblclick="editPositionCell(event,${origIdx})" style="cursor:cell">${m.position}</td>
-              <td>${m.year||''}</td>
-              <td>${m.year?calcAge(m.year):''}</td>
-              <td style="font-size:.78rem">${m.contact}</td>
-              <td>${statusBdg}</td>
+              <td class="f-seq" style="color:var(--text3);font-size:.78rem">${seq}</td>
+              <td class="f-name" style="font-weight:600">${m.name}</td>
+              <td class="f-num ${m.jersey?'':'no-num'}">${m.jersey}</td>
+              <td class="f-pos" ondblclick="editPositionCell(event,${origIdx})" style="cursor:cell">${m.position}</td>
+              <td class="f-year">${m.year||''}</td>
+              <td class="f-age">${m.year?calcAge(m.year):''}</td>
+              <td class="f-tel" style="font-size:.78rem">${m.contact}</td>
+              <td class="f-pay">${statusBdg}</td>
               ${statusCell}
-              <td><button class="btn btn-o btn-sm" onclick="openMemberModal(${origIdx})">수정</button></td>
+              <td class="f-act"><button class="btn btn-o btn-sm" onclick="openMemberModal(${origIdx})">수정</button></td>
             </tr>`;
           }).join('')}</tbody>
         </table>
@@ -1199,17 +1311,17 @@ function renderMembersPage(){
       <div class="card-hd"><h2>탈퇴 회원 명부</h2><span style="font-size:.8rem;color:var(--text3)">${withdrawn.length}명</span></div>
       <div class="card-bd">
         ${withdrawn.length===0?'<div class="empty">탈퇴 회원이 없습니다</div>':`
-        <table>
+        <table class="m-cards m-members">
           <thead><tr><th>#</th><th>이름</th><th>번호</th><th>직책</th><th>연도</th><th>연락처</th><th>탈퇴일</th><th>관리</th></tr></thead>
           <tbody>${withdrawn.map((m,i)=>`<tr style="opacity:.6">
-            <td>${i+1}</td>
-            <td style="font-weight:600">${m.name}</td>
-            <td>${m.jersey}</td>
-            <td>${m.position}</td>
-            <td>${m.year||''}</td>
-            <td style="font-size:.78rem">${m.contact}</td>
-            <td style="font-size:.78rem;color:var(--text3)">${m.withdrawDate||''}</td>
-            <td><button class="btn btn-o btn-sm" onclick="restoreMember(${MEMBER_DATA.indexOf(m)})">복귀</button></td>
+            <td class="f-seq">${i+1}</td>
+            <td class="f-name" style="font-weight:600">${m.name}</td>
+            <td class="f-num ${m.jersey?'':'no-num'}">${m.jersey}</td>
+            <td class="f-pos">${m.position}</td>
+            <td class="f-year">${m.year||''}</td>
+            <td class="f-tel" style="font-size:.78rem">${m.contact}</td>
+            <td class="f-out" style="font-size:.78rem;color:var(--text3)">${m.withdrawDate||''}</td>
+            <td class="f-act"><button class="btn btn-o btn-sm" onclick="restoreMember(${MEMBER_DATA.indexOf(m)})">복귀</button></td>
           </tr>`).join('')}</tbody>
         </table>`}
       </div>
@@ -1357,7 +1469,7 @@ function renderAddModal(){
           날짜, 이름, 카테고리, 내용, 금액, 입출금 순으로 입력하세요. 회비 선택 시 납부현황이 자동으로 표시돼요.
         </div>
         <!-- 헤더 -->
-        <div style="display:grid;grid-template-columns:130px 110px 110px 1fr 100px 80px 32px;gap:.3rem;margin-bottom:.2rem;padding:0 .1rem">
+        <div class="bulk-head" style="display:grid;grid-template-columns:130px 110px 110px 1fr 100px 80px 32px;gap:.3rem;margin-bottom:.2rem;padding:0 .1rem">
           <span style="font-size:.72rem;font-weight:600;color:var(--text3)">날짜</span>
           <span style="font-size:.72rem;font-weight:600;color:var(--text3)">이름</span>
           <span style="font-size:.72rem;font-weight:600;color:var(--text3)">카테고리</span>
@@ -1491,7 +1603,7 @@ function openBulkModal(){
   if(!m)return;
   const rows=document.getElementById('bulk_rows');
   rows.innerHTML='';
-  for(let i=0;i<10;i++) addBulkRow();
+  for(let i=0;i<(isNarrow()?3:10);i++) addBulkRow();
   const preview=document.getElementById('bulk_dues_preview');
   if(preview) preview.style.display='none';
   m.style.display='flex';
@@ -1616,8 +1728,10 @@ function exportDues(type){
   if(!target){showToast('내보낼 영역을 찾을 수 없습니다');return;}
   if(typeof html2canvas==='undefined'){showToast('라이브러리 로딩 중...');return;}
   showToast('캡처 중...');
-  html2canvas(target,{scale:2,backgroundColor:'#ffffff',useCORS:true}).then(canvas=>{
-    if(type==='clipboard'){
+  html2canvas(target,{scale:2,backgroundColor:'#ffffff',useCORS:true,...captureOptions(1000)}).then(canvas=>{
+    if(type==='clipboard'&&isTouchUI()){
+      showCapturedImage(canvas,'넉살FC_회비현황.png');
+    } else if(type==='clipboard'){
       canvas.toBlob(blob=>{
         try{
           navigator.clipboard.write([new ClipboardItem({'image/png':blob})]).then(()=>showToast('📋 클립보드에 복사됐어요! 카톡에 붙여넣기 하세요'));
@@ -1753,7 +1867,12 @@ function copyReport(){
   if(!target){showToast('보고서 영역을 찾을 수 없습니다');return;}
   if(typeof html2canvas==='undefined'){showToast('라이브러리 로딩 중...');return;}
   showToast('캡처 중...');
-  html2canvas(target,{scale:2,backgroundColor:'#ffffff',useCORS:true,x:-16,y:-12,width:target.offsetWidth+32,height:target.offsetHeight+24}).then(canvas=>{
+  // 폰은 PC 배치로 다시 그려 찍으므로 지금 화면의 크기를 넘기지 않고, 여백은 복제본에 준다
+  const area=isNarrow()
+    ?captureOptions(800,'12px 16px')
+    :{x:-16,y:-12,width:target.offsetWidth+32,height:target.offsetHeight+24};
+  html2canvas(target,{scale:2,backgroundColor:'#ffffff',useCORS:true,...area}).then(canvas=>{
+    if(isTouchUI()){showCapturedImage(canvas,'넉살FC_예산보고서.png');return;}
     canvas.toBlob(blob=>{
       try{
         navigator.clipboard.write([new ClipboardItem({'image/png':blob})]).then(()=>showToast('📋 클립보드에 복사됐어요! 카톡에 붙여넣기 하세요'));
@@ -1769,14 +1888,74 @@ function copyReport(){
 }
 
 
+// ============================================================
+// 모바일·터치
+// ============================================================
+function isTouchUI(){return window.matchMedia('(max-width:768px),(pointer:coarse)').matches;}
+function isNarrow(){return window.matchMedia('(max-width:768px)').matches;}
+
+// 폰에서는 더블클릭이 잘 안 먹는다 → 한 번 누르면 더블클릭 수정과 같은 동작을 한다.
+// 칸 안의 이름 링크·버튼·입력칸을 누른 것은 원래 동작에 맡긴다.
+document.addEventListener('click',e=>{
+  if(!isTouchUI())return;
+  const cell=e.target.closest('[ondblclick]');
+  if(!cell)return;
+  const own=e.target.closest('[onclick],button,a,input,select');
+  if(own&&cell.contains(own))return;
+  cell.dispatchEvent(new MouseEvent('dblclick',{bubbles:false,cancelable:true}));
+});
+
+// 폰에서 캡처해도 PC 배치로 찍는다 (카톡방에 올리는 그림이 기기마다 달라지지 않게)
+// 폰 화면용으로 칸마다 붙인 월 이름표(::before)는 복제본에 따라오므로 뺀다.
+function captureOptions(width,padding=''){
+  if(!isNarrow())return {};
+  return {windowWidth:width,onclone:(doc,el)=>{
+    el.querySelectorAll('html2canvaspseudoelement').forEach(p=>p.remove());
+    if(padding)el.style.padding=padding;
+  }};
+}
+
+// 폰 브라우저는 캡처가 끝난 뒤의 클립보드 복사를 막는다 → 그림을 띄우고 공유·저장을 직접 누르게 한다
+function showCapturedImage(canvas,filename){
+  canvas.toBlob(blob=>{
+    if(!blob){showToast('이미지를 만들지 못했어요');return;}
+    const old=document.getElementById('captureOverlay');if(old)old.remove();
+    const url=URL.createObjectURL(blob);
+    const file=new File([blob],filename,{type:'image/png'});
+    const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+    const overlay=document.createElement('div');
+    overlay.className='modal-bg';overlay.id='captureOverlay';
+    const close=()=>{overlay.remove();URL.revokeObjectURL(url);};
+    overlay.innerHTML=`
+      <div class="modal" style="max-width:600px">
+        <div class="modal-hd"><h3>이미지 보내기</h3><button class="modal-x" data-act="close">✕</button></div>
+        <div class="modal-bd">
+          <img src="${url}" alt="${filename}" style="display:block;width:100%;border:1px solid var(--border);border-radius:6px">
+          <div style="font-size:.75rem;color:var(--text3);margin-top:.5rem">그림을 길게 눌러 복사하거나 저장할 수도 있어요</div>
+        </div>
+        <div class="modal-ft">
+          <a class="btn btn-o" style="text-decoration:none" href="${url}" download="${filename}">저장</a>
+          ${canShare?'<button class="btn btn-p" data-act="share">카톡 등으로 공유</button>':''}
+        </div>
+      </div>`;
+    overlay.onclick=e=>{
+      const act=e.target.dataset.act;
+      if(e.target===overlay||act==='close')close();
+      else if(act==='share')navigator.share({files:[file]}).catch(err=>{if(err.name!=='AbortError')showToast('공유하지 못했어요 — 그림을 길게 눌러 저장해주세요',4000);});
+    };
+    const toast=document.querySelector('.toast');if(toast)toast.remove();
+    document.body.appendChild(overlay);
+  },'image/png');
+}
+
 function render(){
   const stats=getStats();
   const tabs=[
-    {id:'bank',label:'📋 통장내역'},
-    {id:'dues',label:'💰 회비현황'},
-    {id:'report',label:'📊 예산보고서'},
-    {id:'members',label:'👥 회원관리'},
-    {id:'jersey',label:'🔢 등번호'},
+    {id:'bank',icon:'📋',label:'통장내역'},
+    {id:'dues',icon:'💰',label:'회비현황'},
+    {id:'report',icon:'📊',label:'예산보고서'},
+    {id:'members',icon:'👥',label:'회원관리'},
+    {id:'jersey',icon:'🔢',label:'등번호'},
   ];
 
   let pageContent='';
@@ -1793,7 +1972,7 @@ function render(){
         ${renderGsButtons()}
       </div>
     </header>
-    <nav class="tabs">${tabs.map(t=>`<button class="tab ${state.tab===t.id?'on':''}" onclick="setTab('${t.id}')">${t.label}</button>`).join('')}</nav>
+    <nav class="tabs">${tabs.map(t=>`<button class="tab ${state.tab===t.id?'on':''}" onclick="setTab('${t.id}')"><span class="tab-ic">${t.icon}</span> <span>${t.label}</span></button>`).join('')}</nav>
     <main class="main">${pageContent}</main>`;
 
   if(state.tab==='report')renderChart();

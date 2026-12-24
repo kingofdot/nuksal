@@ -19,12 +19,13 @@ const sandbox = {
   setTimeout: () => 0, clearTimeout: () => {},
   alert: (m) => { sandbox.__alerts.push(m); }, __alerts: [],
   confirm: () => sandbox.__confirm, __confirm: true,
+  matchMedia: () => ({ matches: false }),
   navigator: { userAgent: 'node-test', clipboard: {} },
   localStorage: { _s: {}, getItem(k) { return this._s[k] || null }, setItem(k, v) { this._s[k] = v } },
   sessionStorage: { _s: {}, getItem(k) { return this._s[k] || null }, setItem(k, v) { this._s[k] = v } },
   document: {
     getElementById: id => elements[id] || (elements[id] = el()),
-    createElement: () => el(), querySelector: () => null, querySelectorAll: () => [],
+    createElement: () => el(), querySelector: () => null, querySelectorAll: () => [], addEventListener: () => {},
     body: el(), head: el(),
   },
   async fetch(url, opt = {}) {
